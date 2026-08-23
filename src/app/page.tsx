@@ -6,6 +6,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { version as appVersion } from "../../package.json";
+
 import {
   type LafAlbum,
   type LafAlbumFile,
@@ -565,7 +567,7 @@ export default async function Home() {
             rel="noreferrer"
             target="_blank"
           >
-            <T k="footer.builtWith" />
+            <T k="footer.builtWith" /> v{appVersion}
           </a>
         </div>
       </footer>
