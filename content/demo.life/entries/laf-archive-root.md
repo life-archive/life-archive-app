@@ -35,6 +35,9 @@ Every life archive begins with a root directory. The root holds the manifest, th
     "entryLimit": 3,
     "timelineEntryLimit": 6
   },
+  "analytics": {
+    "googleAnalyticsId": "G-XXXXXXXXXX"
+  },
   "website": "https://archive.example.com",
   "email": "archive@example.com"
 }
@@ -52,6 +55,7 @@ Every life archive begins with a root directory. The root holds the manifest, th
 - `theme` selects the archive's initial visual theme. The reference app accepts `light`, `dusk`, `gallery`, or `dark`.
 - `labels.collection` and `labels.collections` customize the singular and plural names used for collections in navigation and page headings. For example, an archive can call them `Project` and `Projects`. Omitted values fall back to `Collection` and `Collections`.
 - `home.albumLimit`, `home.collectionLimit`, `home.entryLimit`, and `home.timelineEntryLimit` control how much archive content appears on the home page. A value of `0` hides that section without removing its full archive page.
+- `analytics.googleAnalyticsId` enables Google Analytics 4 on every rendered route. Its value must be a GA4 measurement ID beginning with `G-`. Omit `analytics` or `googleAnalyticsId` to disable it. The reference renderer does not currently provide a consent banner.
 - `website` gives the archive's public website and acts as the reference app's fallback origin for canonical links, social-preview images, sitemap entries, and robots metadata.
 - `email` supplies a public contact address when the archive owner wants one shown.
 - Social fields such as `github`, `instagram`, `linkedin`, and `youtube` may be used by renderers to create footer links.

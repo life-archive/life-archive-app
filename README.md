@@ -73,9 +73,15 @@ Optional manifest fields used by the renderer include:
 - `owner`
 - `labels.collection` and `labels.collections` for archive-specific collection names
 - `home.albumLimit`, `home.collectionLimit`, `home.entryLimit`, and `home.timelineEntryLimit`
+- `analytics.googleAnalyticsId` for a GA4 measurement ID such as `G-XXXXXXXXXX`
 - `email`
 - `website`
 - social links such as `github`, `linkedin`, `instagram`, `youtube`, and others
+
+When `analytics.googleAnalyticsId` is present, the renderer loads Google Analytics on every route.
+The field is optional, and omitting it disables Google Analytics. The renderer does not currently
+provide a consent banner, so deployments that require consent must add consent handling before
+using this option.
 
 ## Content Model
 

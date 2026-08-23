@@ -32,6 +32,7 @@ export type LafArchiveManifest = {
   theme?: LafTheme;
   labels?: LafArchiveLabels;
   home?: LafHomeSettings;
+  analytics?: LafAnalyticsSettings;
   [key: string]: unknown;
 };
 
@@ -45,6 +46,10 @@ export type LafHomeSettings = {
   collectionLimit?: number;
   entryLimit?: number;
   timelineEntryLimit?: number;
+};
+
+export type LafAnalyticsSettings = {
+  googleAnalyticsId?: string;
 };
 
 export type LafMarkdownDocument = {

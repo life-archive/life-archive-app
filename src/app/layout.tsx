@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Newsreader } from "next/font/google";
+import { GoogleAnalytics } from "@next/third-parties/google";
 
 import { rendererDefaults } from "@/defaults";
 import { normalizeLafTheme } from "@/lib/life/themes";
@@ -45,6 +46,9 @@ export default async function RootLayout({
     archiveResult.ok ? archiveResult.archive.getManifest().theme : undefined,
     configuredDefaultTheme,
   );
+  const googleAnalyticsId = archiveResult.ok
+    ? archiveResult.archive.getManifest().analytics?.googleAnalyticsId
+    : undefined;
 
   return (
     <html
@@ -53,6 +57,9 @@ export default async function RootLayout({
       className={`${inter.variable} ${newsreader.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
+      {googleAnalyticsId ? (
+        <GoogleAnalytics gaId={googleAnalyticsId} />
+      ) : null}
     </html>
   );
 }

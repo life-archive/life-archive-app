@@ -68,6 +68,19 @@ const manifestSchema = z
       })
       .passthrough()
       .optional(),
+    analytics: z
+      .object({
+        googleAnalyticsId: z
+          .string()
+          .trim()
+          .regex(
+            /^G-[A-Z0-9]+$/,
+            "googleAnalyticsId must be a GA4 measurement ID starting with G-.",
+          )
+          .optional(),
+      })
+      .passthrough()
+      .optional(),
   })
   .passthrough();
 
