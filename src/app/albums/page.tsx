@@ -16,6 +16,7 @@ import {
 } from "../pageMetadata";
 import { AlbumCard, type DisplayAlbum } from "./AlbumCard";
 
+const imageExtensions = new Set(["gif", "jpg", "jpeg", "png", "svg", "webp"]);
 const thumbnailExtensions = new Set(["jpg", "jpeg", "png", "webp"]);
 
 export async function generateMetadata() {
@@ -94,7 +95,7 @@ function getDisplayAlbums(albums: LafAlbum[]): DisplayAlbum[] {
   return albums.map((album) => ({
     id: album.id,
     title: album.title,
-    count: album.files.length,
+    count: album.files.filter(isImageFile).length,
     image: album.cover
       ? albumPreviewSrc(album.cover, 960)
       : rendererDefaults.fallbackImages.album,
@@ -119,4 +120,8 @@ function albumPreviewSrc(file: LafAlbumFile, width: number) {
   return thumbnailExtensions.has(file.extension)
     ? albumThumbnailSrc(file, width)
     : albumFileSrc(file);
+}
+
+function isImageFile(file: LafAlbumFile) {
+  return imageExtensions.has(file.extension);
 }

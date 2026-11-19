@@ -26,7 +26,12 @@ import { ArchiveUnavailable } from "./ArchiveUnavailable";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { RevealEmailLink } from "./RevealEmailLink";
 import { ThemeSwitcher } from "./ThemeSwitcher";
-import { AlbumCard, type DisplayAlbum } from "./albums/AlbumCard";
+import type { DisplayAlbum } from "./albums/AlbumCard";
+import { AlbumsBrowser } from "./albums/AlbumsBrowser";
+import {
+  albumPhotoPageSize,
+  getAlbumPhotos,
+} from "./albums/albumPhotos";
 import { EntryTimeline } from "./collections/EntryTimeline";
 import {
   elevatedCardLink,
@@ -42,7 +47,12 @@ import {
   manifestSiteUrl,
 } from "./pageMetadata";
 
+const imageExtensions = new Set(["gif", "jpg", "jpeg", "png", "svg", "webp"]);
 const thumbnailExtensions = new Set(["jpg", "jpeg", "png", "webp"]);
+
+type HomePageProps = {
+  searchParams: Promise<{ album?: string | string[]; view?: string | string[] }>;
+};
 
 export async function generateMetadata() {
   const archiveResult = await tryOpenSiteArchive();
@@ -70,7 +80,7 @@ export async function generateMetadata() {
   });
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }: HomePageProps) {
   const renderStartedAt = performance.now();
   const archiveResult = await tryOpenSiteArchive();
 
@@ -109,7 +119,19 @@ export default async function Home() {
   );
   const timelines =
     homeSettings.timelineEntryLimit > 0 ? getDisplayTimelines(data) : [];
-  const albums = getDisplayAlbums(data.albums, homeSettings.albumLimit);
+  const allAlbums = getDisplayAlbums(data.albums);
+  const albums = allAlbums.slice(0, homeSettings.albumLimit);
+  const requestedParams = await searchParams;
+  const requestedView = singleParam(requestedParams.view);
+  const initialAlbumView = requestedView === "albums" ? "albums" : "photos";
+  const requestedAlbumId = singleParam(requestedParams.album);
+  const initialAlbumId =
+    initialAlbumView === "photos" &&
+    allAlbums.some((album) => album.id === requestedAlbumId)
+      ? requestedAlbumId
+      : undefined;
+  const matchingAlbumPhotos = getAlbumPhotos(data.albums, initialAlbumId);
+  const albumPhotos = matchingAlbumPhotos.slice(0, albumPhotoPageSize);
   const archiveSize = getArchiveSize(data);
   const yearSpan = getYearSpan(data.entries);
   const hasHomeContent =
@@ -460,37 +482,15 @@ export default async function Home() {
   id="albums"
 >
   <div className="mx-auto max-w-[1440px]">
-    <div className="mb-5 flex items-center justify-between gap-6">
-      <h2 className="text-[22px] font-semibold leading-tight text-ink">
-        <T k="common.albums" />
-      </h2>
-      <NextLink
-        className={`hidden ${sectionActionLinkBase} sm:inline-flex`}
-        href="/albums"
-      >
-        <T k="common.viewAll" />
-        <ArrowRight aria-hidden="true" size={15} strokeWidth={1.8} />
-      </NextLink>
-    </div>
-
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-3 xl:grid-cols-4">
-  {albums.map((album) => (
-    <AlbumCard
-      album={album}
-      key={album.id}
-    />
-  ))}
-</div>
-
-      <div className="mt-6 flex sm:hidden">
-        <NextLink
-          className={sectionActionLink}
-          href="/albums"
-        >
-          <T k="common.viewAll" />
-          <ArrowRight aria-hidden="true" size={15} strokeWidth={1.8} />
-        </NextLink>
-      </div>
+      <AlbumsBrowser
+        albumCards={albums}
+        albums={allAlbums}
+        defaultView="photos"
+        initialAlbumId={initialAlbumId}
+        initialView={initialAlbumView}
+        photos={albumPhotos}
+        totalPhotos={matchingAlbumPhotos.length}
+      />
   </div>
 </section>
 )}
@@ -879,14 +879,11 @@ function markdownExcerpt(markdown: string, fallback: string) {
   return text.length > 180 ? `${text.slice(0, 177).trimEnd()}...` : text;
 }
 
-function getDisplayAlbums(
-  albums: LafAlbum[],
-  limit: number,
-): DisplayAlbum[] {
-  return albums.slice(0, limit).map((album) => ({
+function getDisplayAlbums(albums: LafAlbum[]): DisplayAlbum[] {
+  return albums.map((album) => ({
     id: album.id,
     title: album.title,
-    count: album.files.length,
+    count: album.files.filter(isImageFile).length,
     image: album.cover
       ? albumPreviewSrc(album.cover, 960)
       : rendererDefaults.fallbackImages.album,
@@ -928,6 +925,14 @@ function albumPreviewSrc(file: LafAlbumFile, width: number) {
   return thumbnailExtensions.has(file.extension)
     ? albumThumbnailSrc(file, width)
     : albumFileSrc(file);
+}
+
+function isImageFile(file: LafAlbumFile) {
+  return imageExtensions.has(file.extension);
+}
+
+function singleParam(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] : value;
 }
 
 function formatBytes(bytes: number) {
