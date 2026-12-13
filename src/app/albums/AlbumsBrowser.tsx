@@ -39,6 +39,7 @@ export function AlbumsBrowser({
   defaultView,
   initialAlbumId,
   initialView,
+  photoSeed,
   photos,
   totalPhotos,
 }: {
@@ -47,10 +48,13 @@ export function AlbumsBrowser({
   defaultView: AlbumsPageView;
   initialAlbumId?: string;
   initialView: AlbumsPageView;
+  photoSeed?: string;
   photos: AlbumsPagePhoto[];
   totalPhotos: number;
 }) {
   const { t } = useI18n();
+  // Keep the first seed for the whole visit so later pages continue the same order.
+  const [stablePhotoSeed] = useState(photoSeed);
   const [view, setView] = useState(initialView);
   const [albumId, setAlbumId] = useState(initialAlbumId);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -78,6 +82,8 @@ export function AlbumsBrowser({
 
       if (nextAlbumId) {
         params.set("album", nextAlbumId);
+      } else if (stablePhotoSeed) {
+        params.set("seed", stablePhotoSeed);
       }
 
       setLoadingKey(key);
@@ -116,7 +122,7 @@ export function AlbumsBrowser({
         );
       }
     },
-    [],
+    [stablePhotoSeed],
   );
 
   const syncFromUrl = useCallback(() => {
