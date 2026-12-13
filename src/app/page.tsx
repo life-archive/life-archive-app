@@ -1,4 +1,5 @@
 import NextLink from "next/link";
+import { connection } from "next/server";
 import {
   ArrowRight,
   GitBranch,
@@ -130,7 +131,15 @@ export default async function Home({ searchParams }: HomePageProps) {
     allAlbums.some((album) => album.id === requestedAlbumId)
       ? requestedAlbumId
       : undefined;
-  const matchingAlbumPhotos = getAlbumPhotos(data.albums, initialAlbumId);
+  // A fresh seed per visit gives a new photo order each time; the browser sends
+  // it back with "load more" so later pages continue the same shuffled order.
+  await connection();
+  const photoSeed = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+  const matchingAlbumPhotos = getAlbumPhotos(
+    data.albums,
+    initialAlbumId,
+    photoSeed,
+  );
   const albumPhotos = matchingAlbumPhotos.slice(0, albumPhotoPageSize);
   const archiveSize = getArchiveSize(data);
   const yearSpan = getYearSpan(data.entries);
@@ -488,6 +497,7 @@ export default async function Home({ searchParams }: HomePageProps) {
         defaultView="photos"
         initialAlbumId={initialAlbumId}
         initialView={initialAlbumView}
+        photoSeed={photoSeed}
         photos={albumPhotos}
         totalPhotos={matchingAlbumPhotos.length}
       />
