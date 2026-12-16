@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 
+import { justifiedLayoutEnabled } from "../JustifiedGallery";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { TranslationKey } from "../../i18n/dictionaries";
 
-export type AlbumViewMode = "masonry" | "grid" | "book";
+export type AlbumViewMode = "masonry" | "justified" | "grid" | "book";
 
 export const albumViewChangeEvent = "laf:album-view-change";
 
@@ -25,6 +26,9 @@ export function AlbumViewSwitch() {
     mode: AlbumViewMode;
   }> = [
     { mode: "masonry", labelKey: "album.viewMasonry" },
+    ...(justifiedLayoutEnabled
+      ? [{ mode: "justified" as const, labelKey: "album.viewJustified" as const }]
+      : []),
     { mode: "grid", labelKey: "album.viewGrid" },
     { mode: "book", labelKey: "album.viewBook" },
   ];
@@ -33,7 +37,12 @@ export function AlbumViewSwitch() {
     function onViewModeChange(event: Event) {
       const mode = (event as CustomEvent<AlbumViewMode>).detail;
 
-      if (mode === "masonry" || mode === "grid" || mode === "book") {
+      if (
+        mode === "masonry" ||
+        mode === "justified" ||
+        mode === "grid" ||
+        mode === "book"
+      ) {
         setViewMode(mode);
       }
     }

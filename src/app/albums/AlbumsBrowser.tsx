@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { AlbumCard, type DisplayAlbum } from "./AlbumCard";
@@ -16,11 +17,35 @@ import {
   albumPhotoPageSize,
   type AlbumsPagePhoto,
 } from "./albumPhotos";
+import {
+  JustifiedGallery,
+  justifiedLayoutEnabled,
+} from "./JustifiedGallery";
 import { ArchiveImage as Image } from "../ArchiveImage";
 import { overlayIconButton } from "../design";
 import { useI18n } from "../i18n/I18nProvider";
 
 type AlbumsPageView = "albums" | "photos";
+type PhotoLayout = "masonry" | "justified";
+
+const layoutChangeEvent = "laf:photo-layout-change";
+
+function layoutFromUrl(): PhotoLayout {
+  return justifiedLayoutEnabled &&
+    new URLSearchParams(window.location.search).get("layout") === "justified"
+    ? "justified"
+    : "masonry";
+}
+
+function subscribeToLayout(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(layoutChangeEvent, onChange);
+
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(layoutChangeEvent, onChange);
+  };
+}
 
 type LoadedPhotoPage = {
   page: number;
@@ -56,6 +81,13 @@ export function AlbumsBrowser({
   // Keep the first seed for the whole visit so later pages continue the same order.
   const [stablePhotoSeed] = useState(photoSeed);
   const [view, setView] = useState(initialView);
+  // Masonry is the default. When the justified layout is enabled, it lives in
+  // the URL (?layout=justified) so a link keeps it.
+  const layout = useSyncExternalStore<PhotoLayout>(
+    subscribeToLayout,
+    layoutFromUrl,
+    () => "masonry",
+  );
   const [albumId, setAlbumId] = useState(initialAlbumId);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const initialPhotoKey = photoPageKey(initialAlbumId);
@@ -153,6 +185,20 @@ export function AlbumsBrowser({
 
     return () => window.removeEventListener("popstate", syncFromUrl);
   }, [syncFromUrl]);
+
+  function updateLayout(nextLayout: PhotoLayout) {
+    const url = new URL(window.location.href);
+
+    if (nextLayout === "masonry") {
+      url.searchParams.delete("layout");
+    } else {
+      url.searchParams.set("layout", nextLayout);
+    }
+
+    window.history.replaceState({}, "", url);
+    window.dispatchEvent(new Event(layoutChangeEvent));
+    setActiveIndex(null);
+  }
 
   useEffect(() => {
     if (activeIndex === null) {
@@ -255,6 +301,25 @@ export function AlbumsBrowser({
           />
         </div>
 
+        {justifiedLayoutEnabled && view === "photos" && (
+          <div
+            aria-label={t("albums.photoLayout")}
+            className="inline-flex w-fit rounded-full border border-border bg-surface p-0.5 text-xs font-medium shadow-card"
+            role="group"
+          >
+            <ViewButton
+              active={layout === "masonry"}
+              label={t("album.viewMasonry")}
+              onClick={() => updateLayout("masonry")}
+            />
+            <ViewButton
+              active={layout === "justified"}
+              label={t("album.viewJustified")}
+              onClick={() => updateLayout("justified")}
+            />
+          </div>
+        )}
+
         <Link
           className="ml-auto inline-flex h-9 items-center gap-2 rounded-[7px] border border-border-strong bg-surface px-3 text-xs font-medium text-ink transition hover:bg-hover"
           href="/albums"
@@ -296,11 +361,19 @@ export function AlbumsBrowser({
             </div>
           </div>
 
-          <BalancedMasonry
-            onOpenPhoto={setActiveIndex}
-            photos={filteredPhotos}
-            showAlbumCaption={!albumId}
-          />
+          {layout === "justified" ? (
+            <JustifiedGallery
+              onOpenPhoto={setActiveIndex}
+              photos={filteredPhotos}
+              showAlbumCaption={!albumId}
+            />
+          ) : (
+            <BalancedMasonry
+              onOpenPhoto={setActiveIndex}
+              photos={filteredPhotos}
+              showAlbumCaption={!albumId}
+            />
+          )}
 
           {loadingKey === currentPhotoKey && filteredPhotos.length === 0 && (
             <p className="py-12 text-center text-sm text-muted">
@@ -489,12 +562,12 @@ function BalancedMasonry({
   }, [columnCount, photos]);
 
   return (
-    <div className="flex w-full items-start gap-4" ref={containerRef}>
+    <div className="flex w-full items-start gap-1" ref={containerRef}>
       {columns.map((column, columnIndex) => (
-        <div className="min-w-0 flex-1 space-y-4" key={columnIndex}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1" key={columnIndex}>
           {column.map(({ index, photo }) => (
             <button
-              className="group relative block w-full cursor-pointer overflow-hidden rounded-[8px] bg-media text-left shadow-media ring-1 ring-border transition hover:-translate-y-0.5 hover:shadow-media-hover"
+              className="group relative block w-full cursor-pointer overflow-hidden rounded-[12px] bg-media text-left [contain:content]"
               key={photo.id}
               onClick={() => onOpenPhoto(index)}
               type="button"
@@ -503,14 +576,19 @@ function BalancedMasonry({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 alt={photo.title}
-                className="h-auto w-full transition duration-500 group-hover:scale-[1.018]"
+                className="block h-auto w-full"
                 height={photo.height}
                 loading="lazy"
                 src={photo.thumbSrc}
                 width={photo.width}
               />
+              {/* Pexels-style hover: thin dark strips at top and bottom, middle stays bright. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(0,0,0,0.1),rgba(0,0,0,0)_20%,rgba(0,0,0,0)_80%,rgba(0,0,0,0.3))] opacity-0 transition-opacity duration-100 ease-linear group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              />
               {showAlbumCaption && (
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent px-4 pb-3 pt-10 text-sm font-medium text-white opacity-0 transition duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-3 px-4 pb-3 text-sm font-medium text-white opacity-0 transition-[transform,opacity] duration-[250ms] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
                   {photo.albumTitle}
                 </span>
               )}
@@ -540,7 +618,7 @@ function useMasonryColumnCount(
 
     function updateColumnCount(width: number) {
       const responsiveColumnCount =
-        width >= 820 ? 3 : width >= 540 ? 2 : 1;
+        width >= 1020 ? 3 : width >= 540 ? 2 : 1;
 
       setColumnCount(Math.max(1, Math.min(responsiveColumnCount, photoCount)));
     }

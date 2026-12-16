@@ -14,6 +14,7 @@ import {
   dispatchAlbumViewChange,
   type AlbumViewMode,
 } from "./AlbumViewSwitch";
+import { JustifiedGallery } from "../JustifiedGallery";
 import { ArchiveImage as Image } from "../../ArchiveImage";
 import {
   darkOverlayIconButtonBase,
@@ -101,7 +102,12 @@ export function AlbumPhotoGrid({ photos }: { photos: AlbumPhoto[] }) {
     function onViewModeChange(event: Event) {
       const mode = (event as CustomEvent<AlbumViewMode>).detail;
 
-      if (mode === "masonry" || mode === "grid" || mode === "book") {
+      if (
+        mode === "masonry" ||
+        mode === "justified" ||
+        mode === "grid" ||
+        mode === "book"
+      ) {
         setViewMode(mode);
       }
     }
@@ -123,6 +129,8 @@ export function AlbumPhotoGrid({ photos }: { photos: AlbumPhoto[] }) {
           onSelectSpread={setBookSpreadIndex}
           spreads={bookSpreads}
         />
+      ) : viewMode === "justified" ? (
+        <JustifiedGallery onOpenPhoto={setActiveIndex} photos={photos} />
       ) : viewMode === "masonry" ? (
         <div className="columns-1 gap-5 md:columns-2 2xl:columns-3">
           {photos.map((photo, index) => (
